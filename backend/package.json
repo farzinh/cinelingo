@@ -1,0 +1,13 @@
+{
+  "name": "cinelingo-backend",
+  "version": "1.0.0",
+  "description": "CineLingo backend — Whisper ASR + translation pipeline",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "openai": "^4.50.0",
+    "@anthropic-ai/sdk": "^0.30.0"
+  }
+}

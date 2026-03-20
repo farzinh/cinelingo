@@ -1,0 +1,39 @@
+#!/bin/bash
+# CineLingo — Start backend + open in MPV
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+BACKEND_DIR="$SCRIPT_DIR/backend"
+SCRIPTS_DIR="$SCRIPT_DIR/scripts"
+
+# Check deps
+for cmd in mpv node curl ffmpeg; do
+  if ! command -v $cmd &>/dev/null; then echo "Missing: $cmd"; exit 1; fi
+done
+
+# Install backend deps if needed
+[ ! -d "$BACKEND_DIR/node_modules" ] && (cd "$BACKEND_DIR" && npm install --production 2>&1 | tail -3)
+
+# Start backend if not running
+if ! curl -s --max-time 1 http://127.0.0.1:9457/status >/dev/null 2>&1; then
+  cd "$BACKEND_DIR" && node server.js &
+  BACKEND_PID=$!
+  sleep 1.5
+  if ! curl -s --max-time 2 http://127.0.0.1:9457/status >/dev/null 2>&1; then
+    echo "Backend failed to start"; kill $BACKEND_PID 2>/dev/null; exit 1
+  fi
+  echo "Backend started (PID: $BACKEND_PID)"
+else
+  echo "Backend already running"
+fi
+
+# If file argument given, play it
+if [ -n "$1" ]; then
+  exec mpv --no-osc --script="$SCRIPTS_DIR/cinelingo.lua" "$@"
+else
+  echo ""
+  echo "Usage: cinelingo-start <video_file>"
+  echo "  or:  mpv --script=$SCRIPTS_DIR/cinelingo.lua <video_file>"
+  echo ""
+  echo "Backend running on http://127.0.0.1:9457"
+  echo "Press Ctrl+C to stop."
+  wait
+fi

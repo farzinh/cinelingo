@@ -1,0 +1,96 @@
+#!/bin/bash
+# CineLingo Setup — Configure API keys and preferences
+
+CONFIG_DIR="$HOME/.config/cinelingo"
+CONFIG_FILE="$CONFIG_DIR/config.json"
+
+mkdir -p "$CONFIG_DIR"
+
+echo "╔══════════════════════════════════════╗"
+echo "║        CineLingo Setup               ║"
+echo "╚══════════════════════════════════════╝"
+echo ""
+
+# Load existing config
+if [ -f "$CONFIG_FILE" ]; then
+  CURRENT_PROVIDER=$(python3 -c "import json; print(json.load(open('$CONFIG_FILE')).get('provider','openai'))" 2>/dev/null || echo "openai")
+  echo "Current provider: $CURRENT_PROVIDER"
+  echo ""
+fi
+
+# Provider
+echo "Choose AI provider:"
+echo "  1) OpenAI (Whisper + GPT)"
+echo "  2) Anthropic (Claude + Whisper)"
+read -p "Enter 1 or 2 [1]: " provider_choice
+provider_choice=${provider_choice:-1}
+
+if [ "$provider_choice" = "2" ]; then
+  PROVIDER="anthropic"
+  read -p "Anthropic API Key: " ANTHROPIC_KEY
+  read -p "OpenAI API Key (for Whisper ASR): " OPENAI_KEY
+  
+  cat > "$CONFIG_FILE" << JSONEOF
+{
+  "provider": "anthropic",
+  "apiKey": "$ANTHROPIC_KEY",
+  "asrApiKey": "$OPENAI_KEY",
+  "sourceLang": "en",
+  "targetLang": "fa"
+}
+JSONEOF
+
+else
+  PROVIDER="openai"
+  read -p "OpenAI API Key: " OPENAI_KEY
+  
+  cat > "$CONFIG_FILE" << JSONEOF
+{
+  "provider": "openai",
+  "apiKey": "$OPENAI_KEY",
+  "sourceLang": "en",
+  "targetLang": "fa"
+}
+JSONEOF
+fi
+
+# Default languages
+echo ""
+echo "Default source language (movie audio):"
+echo "  en=English, en-gb=English(British), es=Spanish, fr=French"
+echo "  de=German, ru=Russian, ja=Japanese, ko=Korean, zh=Chinese"
+read -p "Source language [en]: " SRC_LANG
+SRC_LANG=${SRC_LANG:-en}
+
+echo ""
+echo "Default subtitle language:"
+echo "  auto=no translation, en=English, fa=Persian, de=German, etc."
+read -p "Target language [fa]: " TGT_LANG
+TGT_LANG=${TGT_LANG:-fa}
+
+# Update config with languages
+python3 -c "
+import json
+with open('$CONFIG_FILE') as f: cfg = json.load(f)
+cfg['sourceLang'] = '$SRC_LANG'
+cfg['targetLang'] = '$TGT_LANG'
+with open('$CONFIG_FILE', 'w') as f: json.dump(cfg, f, indent=2)
+" 2>/dev/null
+
+echo ""
+echo "✓ Config saved to $CONFIG_FILE"
+echo ""
+echo "To use CineLingo:"
+echo "  1. Start the backend:  cinelingo-start"
+echo "  2. Open any video in MPV — CineLingo controls appear automatically"
+echo ""
+echo "Keyboard shortcuts in MPV:"
+echo "  C        = Toggle subtitles on/off"
+echo "  Ctrl+C   = Show/hide CineLingo bar"
+echo "  T        = Change subtitle language"
+echo "  A        = Change audio language"
+echo "  G        = Show setup info"
+echo "  Space    = Pause/play"
+echo "  ← →      = Seek"
+echo "  F        = Fullscreen"
+echo ""
